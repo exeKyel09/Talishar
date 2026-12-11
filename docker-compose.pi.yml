@@ -21,6 +21,16 @@
 #                        Apache runs as this user so PHP can write Games/ and HostFiles/ on the bind mount.
 #   FORCE_FRONTEND_BUILD Set to 1 to rebuild the frontend even if Talishar-FE's commit did not change.
 #
+# Behind a reverse proxy already running on the Pi (which then owns ports 80/443 and the
+# certificate), make this Caddy plain HTTP on a local port instead:
+#   CADDY_SITE_ADDRESS=:80
+#   CADDY_HTTP_BIND=127.0.0.1:8088
+#   CADDY_HTTPS_BIND=127.0.0.1:8443
+# and have the host proxy forward PI_HOSTNAME to 127.0.0.1:8088, e.g. in /etc/caddy/Caddyfile:
+#   talishar.example.com {
+#   	reverse_proxy 127.0.0.1:8088
+#   }
+#
 # After pulling Talishar-FE changes, rebuild the frontend with:
 #   docker compose -f docker-compose.yml -f docker-compose.pi.yml up -d frontend
 #
@@ -62,16 +72,16 @@ services:
     image: caddy:2.10
     restart: always
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp" # HTTP/3
+      - "${CADDY_HTTP_BIND:-80}:80"
+      - "${CADDY_HTTPS_BIND:-443}:443"
+      - "${CADDY_HTTPS_BIND:-443}:443/udp" # HTTP/3
     volumes:
       - "./docker/Caddyfile.pi:/etc/caddy/Caddyfile:ro"
       - "frontend-dist:/srv:ro"
       - "caddy-data:/data" # Certificates
       - "caddy-config:/config"
     environment:
-      SITE_ADDRESS: "${PI_HOSTNAME:-raspberrypi.local}"
+      SITE_ADDRESS: "${CADDY_SITE_ADDRESS:-${PI_HOSTNAME:-raspberrypi.local}}"
     depends_on:
       frontend:
         condition: service_completed_successfully

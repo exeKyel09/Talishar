@@ -4,6 +4,14 @@
 # The frontend owns /game/play, /game/lobby... so the API is served under /api/ and
 # rewritten to the backend's /game/, like the Vite dev proxy does (Talishar-FE/vite.config.mts).
 
+{
+	servers {
+		# Behind a proxy on the host (CADDY_SITE_ADDRESS=:80), keep its X-Forwarded-Proto: https
+		# instead of replacing it with http, so PHP still sees HTTPS=on.
+		trusted_proxies static private_ranges
+	}
+}
+
 {$SITE_ADDRESS} {
 	handle_path /api/* {
 		rewrite * /game{path}
